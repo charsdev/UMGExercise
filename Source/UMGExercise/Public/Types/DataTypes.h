@@ -3,20 +3,17 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "UObject/NoExportTypes.h"
+#include "Engine/DataTable.h"
 #include "DataTypes.generated.h"
 
 USTRUCT(BlueprintType)
-struct FPlayerInfo : public FTableRowBase
+struct FFriendData : public FTableRowBase
 {
 	GENERATED_BODY()
 	
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Player Info")
-	FString NickName;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Friend")
+	int32 Level = 1;
 	
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Player Info")
-	int32 Level;
-	
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Player Info")
-	bool bIsConnected;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Friend")
+	bool bIsConnected = false;
 };
