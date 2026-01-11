@@ -5,11 +5,6 @@ void UFriendService::Initialize(FSubsystemCollectionBase& Collection)
 {
 	Super::Initialize(Collection);
 
-	if (GEngine)
-	{
-		GEngine->AddOnScreenDebugMessage(-1, 5.f, FColor::Red, "Initialize");
-	}
-
 	const TMap<FName, uint8*>& RowMap = FriendsDataTable->GetRowMap();
 
 	for (const TPair<FName, uint8*>& Pair : RowMap)
@@ -24,6 +19,10 @@ void UFriendService::Initialize(FSubsystemCollectionBase& Collection)
 	}
 
 	SimulateStatusChange();
+}
+
+inline TMap<FString, FFriendData> UFriendService::GetFriendMap() const {
+	return FriendsMap;
 }
 
 void UFriendService::SimulateStatusChange()

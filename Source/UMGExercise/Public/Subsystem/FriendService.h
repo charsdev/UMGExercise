@@ -23,6 +23,9 @@ public:
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Data")
 	TObjectPtr<UDataTable> FriendsDataTable;
+
+	TMap<FString, FFriendData> GetFriendMap() const;
+
 private:
 	UPROPERTY()
 	TMap<FString, FFriendData> FriendsMap;
