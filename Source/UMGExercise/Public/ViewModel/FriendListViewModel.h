@@ -2,28 +2,9 @@
 
 #include "CoreMinimal.h"
 #include "MVVMViewModelBase.h"
+#include "Subsystem/FriendService.h"
+#include "Objects/FriendEntryViewObject.h"
 #include "FriendListViewModel.generated.h"
-
-USTRUCT(BlueprintType)
-struct FFriendEntryViewData 
-{
-	GENERATED_BODY()
-
-	UPROPERTY(BlueprintReadOnly)
-	FString Nickname;
-
-	UPROPERTY(BlueprintReadOnly)
-	int32 Level = 1;
-
-	UPROPERTY(BlueprintReadOnly)
-	bool bIsConnected = false;
-
-	// Workaround to made works UE_MVVM_SET_PROPERTY_VALUE
-	bool operator==(const FFriendEntryViewData& Other) const 
-	{
-		return Nickname == Other.Nickname && Level == Other.Level && bIsConnected == Other.bIsConnected;
-	}
-};
 
 UCLASS(BlueprintType)
 class UMGEXERCISE_API UFriendListViewModel : public UMVVMViewModelBase
@@ -31,24 +12,33 @@ class UMGEXERCISE_API UFriendListViewModel : public UMVVMViewModelBase
 	GENERATED_BODY()
 
 public:
-	UPROPERTY(BlueprintReadOnly, FieldNotify, Setter, Category = "FieldNotify")
-	TArray<FFriendEntryViewData> ConnectedFriends;
+	UFUNCTION(BlueprintCallable)
+	void Initialize(UFriendService* FriendService);
 
-	void SetConnectedFriends(TArray<FFriendEntryViewData> NewList);
-
-	UPROPERTY(BlueprintReadOnly, FieldNotify, Setter, Category = "FieldNotify")
-	TArray<FFriendEntryViewData> DisconnectedFriends;
-
-	void SetDisconnectedFriends(TArray<FFriendEntryViewData> NewList);
-
-	UPROPERTY(BlueprintReadOnly, FieldNotify, Setter, Category = "FieldNotify")
-	bool bIsConnectedListVisible = true;
-
-	void SetbIsConnectedListVisible(bool bVisible);
-
-	UFUNCTION(BlueprintCallable, Category = "MVVM")
+	UFUNCTION(BlueprintCallable)
 	void ToggleConnectedList();
 
-	UFUNCTION(BlueprintCallable, Category = "MVVM")
-	void RefreshFriendList();
+private:
+
+	UPROPERTY(FieldNotify, BlueprintReadOnly, meta = (AllowPrivateAccess = "true"))
+	TArray<UObject*> ConnectedFriends;
+
+	UPROPERTY(FieldNotify, BlueprintReadOnly, meta = (AllowPrivateAccess = "true"))
+	TArray<UObject*> DisconnectedFriends;
+
+	UPROPERTY(FieldNotify, BlueprintReadOnly, meta = (AllowPrivateAccess = "true"))
+	bool bIsConnectedListVisible = true;
+
+	UPROPERTY()
+	TWeakObjectPtr<UFriendService> CacheFriendService = nullptr;
+
+	TMap<FGuid, UFriendEntryViewObject*> CachedEntries;
+
+	void InitiliazeFromService();
+
+	void ApplyFriendDiff(const FFriendData& Friend);
+
+	void HandleFriendStatusChanged(const FFriendData& UpdateFriend);
+
+	void RemoveFromLists(const FGuid& Id);
 };

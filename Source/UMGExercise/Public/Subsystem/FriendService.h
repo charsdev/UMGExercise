@@ -4,11 +4,26 @@
 
 #include "CoreMinimal.h"
 #include "Subsystems/GameInstanceSubsystem.h"
-#include "Types/DataTypes.h"
 #include "Engine/DataTable.h"
 #include "FriendService.generated.h"
 
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnFriendStatusChange, const FFriendData&, UpdateFriend);
+USTRUCT(BlueprintType)
+struct FFriendData : public FTableRowBase
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Friend")
+	FGuid Id;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Friend")
+	FString Nickname;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Friend")
+	int32 Level = 1;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Friend")
+	bool bIsConnected = false;
+};
 
 UCLASS(Abstract, Blueprintable)
 class UMGEXERCISE_API UFriendService : public UGameInstanceSubsystem
@@ -18,19 +33,23 @@ class UMGEXERCISE_API UFriendService : public UGameInstanceSubsystem
 public:
 	virtual void Initialize(FSubsystemCollectionBase& Collection) override;
 
-	UPROPERTY(BlueprintAssignable, Category = "FriendService | Events")
-	FOnFriendStatusChange OnFriendStatusChanged;
+	void GetAllFriends(TArray<FFriendData>& OutFriends) const;
+
+	const FFriendData* FindFriendById(const FGuid& Id) const;
+
+	void SetFriendConnectionState(const FGuid& Id, bool bConnected);
+
+	DECLARE_MULTICAST_DELEGATE_OneParam(FOnFriendStatusChanged, const FFriendData&);
+	FOnFriendStatusChanged OnFriendStatusChanged;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Data")
-	TObjectPtr<UDataTable> FriendsDataTable;
-
-	TMap<FString, FFriendData> GetFriendMap() const;
+	TSoftObjectPtr<UDataTable> FriendsDataTable;
 
 private:
 	UPROPERTY()
-	TMap<FString, FFriendData> FriendsMap;
+	TMap<FGuid, FFriendData> FriendsById;
 
 	FTimerHandle SimulationTimerHandle;
 
-	void SimulateStatusChange();
+	void SimulateRandomStatusChange();
 };

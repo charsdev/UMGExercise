@@ -1,71 +1,149 @@
 #include "ViewModel/FriendListViewModel.h"
-#include <Types/DataTypes.h>
-#include <Subsystem/FriendService.h>
 
-void UFriendListViewModel::SetConnectedFriends(TArray<FFriendEntryViewData> NewList) 
+void UFriendListViewModel::Initialize(UFriendService* FriendService)
 {
-	UE_MVVM_SET_PROPERTY_VALUE(ConnectedFriends, NewList);
-}
+	CacheFriendService = FriendService;
+	if (!CacheFriendService.IsValid())
+	{
+		return;
+	}
 
-void UFriendListViewModel::SetDisconnectedFriends(TArray<FFriendEntryViewData> NewList)
-{
-	UE_MVVM_SET_PROPERTY_VALUE(DisconnectedFriends, NewList);
-}
+	CacheFriendService->OnFriendStatusChanged.AddUObject(
+		this,
+		&UFriendListViewModel::HandleFriendStatusChanged
+	);
 
-void UFriendListViewModel::SetbIsConnectedListVisible(bool bVisible)
-{
-	UE_MVVM_SET_PROPERTY_VALUE(bIsConnectedListVisible, bVisible);
+	UE_LOG(LogTemp, Error, TEXT("FriendListViewModel Initialize CALLED"));
+
+	InitiliazeFromService();
 }
 
 void UFriendListViewModel::ToggleConnectedList()
 {
-	SetbIsConnectedListVisible(!bIsConnectedListVisible);
+	UE_MVVM_SET_PROPERTY_VALUE(
+		bIsConnectedListVisible,
+		!bIsConnectedListVisible
+	);
+
+	UE_LOG(LogTemp, Warning, TEXT("bIsConnectedListVisible %s"), bIsConnectedListVisible ? *FString("true") : *FString("false"));
 }
 
-void UFriendListViewModel::RefreshFriendList() 
+void UFriendListViewModel::InitiliazeFromService()
 {
-	UWorld* World = GetWorld();
-	if (!World)
-	{
-		return;
-	}
+	UE_LOG(LogTemp, Error,
+		TEXT("VM instance: %s"),
+		*GetNameSafe(this)
+	);
 
-	UGameInstance* GI = World->GetGameInstance();
-	if (!GI) 
-	{
-		return;
-	}
+	UE_LOG(LogTemp, Error, TEXT("FriendListViewModel InitiliazeFromService CALLED"));
 
-	UFriendService* FriendService = GI->GetSubsystem<UFriendService>();
-	if (!FriendService) 
-	{
-		return;
-	}
+	UFriendEntryViewObject* TestEntry =
+		NewObject<UFriendEntryViewObject>(this);
 
-	TArray<FFriendEntryViewData> NewConnected;
-	TArray<FFriendEntryViewData> NewDisconnected;
+	TestEntry->Id = FGuid::NewGuid();
+	TestEntry->Nickname = TEXT("TEST FRIEND");
+	TestEntry->Level = 99;
 
-	const TMap<FString, FFriendData>& RawMap = FriendService->GetFriendMap();
+	ConnectedFriends.Add(TestEntry);
 
-	for (auto& It : RawMap) {
-		const FFriendData& RawFriend = It.Value;
+	UE_MVVM_SET_PROPERTY_VALUE(
+		ConnectedFriends,
+		ConnectedFriends
+	);
 
-		FFriendEntryViewData Entry;
-		Entry.Nickname = It.Key;
-		Entry.Level = RawFriend.Level;
-		Entry.bIsConnected = RawFriend.bIsConnected;
+	//CachedEntries.Reset();
+	//ConnectedFriends.Reset();
+	//DisconnectedFriends.Reset();
 
-		if (Entry.bIsConnected) 
-		{
-			NewConnected.Add(Entry);
-		}
-		else
-		{
-			NewDisconnected.Add(Entry);
-		}
-	}
+	//TArray<FFriendData> Friends;
+	//CacheFriendService->GetAllFriends(Friends);
 
-	SetConnectedFriends(NewConnected);
-	SetDisconnectedFriends(NewDisconnected);
+
+
+	//for (const FFriendData& Friend : Friends)
+	//{
+	//	ApplyFriendDiff(Friend);
+	//}
 }
 
+void UFriendListViewModel::ApplyFriendDiff(const FFriendData& Friend)
+{
+	const FGuid& Id = Friend.Id;
+
+	RemoveFromLists(Id);
+
+	//Build / update cached entry
+	UFriendEntryViewObject*& Entry = CachedEntries.FindOrAdd(Id);
+
+	if (!Entry)
+	{
+		Entry = NewObject<UFriendEntryViewObject>(this);
+	}
+
+	Entry->Id = Friend.Id;
+	Entry->Nickname = Friend.Nickname;
+	Entry->Level = Friend.Level;
+
+	UE_LOG(LogTemp, Warning, TEXT("UFriendEntryViewObject"));
+	
+	// Add to the correct list
+	if (Friend.bIsConnected)
+	{
+		ConnectedFriends.Add(Entry);
+		UE_MVVM_SET_PROPERTY_VALUE(
+			ConnectedFriends,
+			ConnectedFriends
+		);
+	}
+	else
+	{
+		DisconnectedFriends.Add(Entry);
+		UE_MVVM_SET_PROPERTY_VALUE(
+			DisconnectedFriends,
+			DisconnectedFriends
+		);
+	}
+
+	UE_LOG(LogTemp, Warning,
+		TEXT("ApplyFriendDiff: %s -> %s | Connected=%d Disconnected=%d"),
+		*Friend.Nickname,
+		Friend.bIsConnected ? TEXT("Connected") : TEXT("Disconnected"),
+		ConnectedFriends.Num(),
+		DisconnectedFriends.Num()
+	);
+}
+
+
+void UFriendListViewModel::HandleFriendStatusChanged(const FFriendData& UpdateFriend)
+{
+	ApplyFriendDiff(UpdateFriend);
+}
+
+void UFriendListViewModel::RemoveFromLists(const FGuid& Id)
+{
+	auto Predicate = [&Id, this](UObject* Obj)
+		{
+			const UFriendEntryViewObject* Entry =
+				Cast<UFriendEntryViewObject>(Obj);
+
+			return Entry && Entry->Id == Id;
+		};
+	const bool bRemovedConnected = ConnectedFriends.RemoveAll(Predicate) > 0;
+	const bool bRemovedDisconnected = DisconnectedFriends.RemoveAll(Predicate) > 0;
+
+	if (bRemovedConnected)
+	{
+		UE_MVVM_SET_PROPERTY_VALUE(
+			ConnectedFriends,
+			ConnectedFriends
+		);
+	}
+
+	if (bRemovedDisconnected)
+	{
+		UE_MVVM_SET_PROPERTY_VALUE(
+			DisconnectedFriends,
+			DisconnectedFriends
+		);
+	}
+}
