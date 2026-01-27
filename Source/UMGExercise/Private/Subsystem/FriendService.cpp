@@ -28,7 +28,7 @@ void UFriendService::Initialize(FSubsystemCollectionBase& Collection)
 		SimulationTimerHandle,
 		this,
 		&UFriendService::SimulateRandomStatusChange,
-		FMath::FRandRange(2.f, 4.f),
+		4,
 		true
 	);
 }
@@ -60,8 +60,6 @@ void UFriendService::SetFriendConnectionState(
 		return;
 	}
 
-	UE_LOG(LogTemp, Warning, TEXT("SetFriendConnectionState"));
-
 	Friend->bIsConnected = bConnected;
 	OnFriendStatusChanged.Broadcast(*Friend);
 }
@@ -69,8 +67,6 @@ void UFriendService::SetFriendConnectionState(
 void UFriendService::SimulateRandomStatusChange()
 {
 	if (FriendsById.IsEmpty()) return;
-
-	UE_LOG(LogTemp, Warning, TEXT("SimulateRandomStatusChange"));
 
 	const int32 RandomIndex = FMath::RandRange(0, FriendsById.Num() - 1);
 

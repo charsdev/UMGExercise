@@ -3,8 +3,11 @@
 #include "CoreMinimal.h"
 #include "MVVMViewModelBase.h"
 #include "Subsystem/FriendService.h"
-#include "Objects/FriendEntryViewObject.h"
+#include <Types/MVVMEventField.h>
+
 #include "FriendListViewModel.generated.h"
+
+class UFriendEntryViewObject;
 
 UCLASS(BlueprintType)
 class UMGEXERCISE_API UFriendListViewModel : public UMVVMViewModelBase
@@ -18,16 +21,26 @@ public:
 	UFUNCTION(BlueprintCallable)
 	void ToggleConnectedList();
 
+	UFUNCTION(BlueprintCallable)
+	void ToggleDisconnectedList();
+
+	UPROPERTY(FieldNotify, BlueprintReadOnly)
+	TArray<UFriendEntryViewObject*> ConnectedFriends;
+
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
+	UFriendEntryViewObject* LastConnectedFriend;
+
+	UFUNCTION(BlueprintPure, FieldNotify)
+	FMVVMEventField OnFriendConnected() const { return{}; }
 private:
-
-	UPROPERTY(FieldNotify, BlueprintReadOnly, meta = (AllowPrivateAccess = "true"))
-	TArray<UObject*> ConnectedFriends;
-
-	UPROPERTY(FieldNotify, BlueprintReadOnly, meta = (AllowPrivateAccess = "true"))
-	TArray<UObject*> DisconnectedFriends;
-
 	UPROPERTY(FieldNotify, BlueprintReadOnly, meta = (AllowPrivateAccess = "true"))
 	bool bIsConnectedListVisible = true;
+
+	UPROPERTY(FieldNotify, BlueprintReadOnly, meta = (AllowPrivateAccess = "true"))
+	bool bIsDisconnectedListVisible = true;
+
+	UPROPERTY(FieldNotify, BlueprintReadOnly, meta = (AllowPrivateAccess = "true"))
+	TArray<UFriendEntryViewObject*> DisconnectedFriends;
 
 	UPROPERTY()
 	TWeakObjectPtr<UFriendService> CacheFriendService = nullptr;

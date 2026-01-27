@@ -5,17 +5,25 @@
 #include "FriendEntryViewObject.generated.h"
 
 UCLASS(BlueprintType)
-class UFriendEntryViewObject : public UObject
+class UFriendEntryViewObject : public UMVVMViewModelBase
 {
 	GENERATED_BODY()
 
 public:
-	UPROPERTY(BlueprintReadOnly)
+	UPROPERTY(FieldNotify, BlueprintReadOnly)
 	FGuid Id;
 
-	UPROPERTY(BlueprintReadOnly)
+	UPROPERTY(FieldNotify, BlueprintReadOnly, Setter)
 	FString Nickname;
 
-	UPROPERTY(BlueprintReadOnly)
+	UPROPERTY(FieldNotify, BlueprintReadOnly)
 	int32 Level = 1;
+
+	void SetNickname(const FString& NewNickname)
+	{
+		UE_MVVM_SET_PROPERTY_VALUE(
+			Nickname,
+			NewNickname
+		);
+	}
 };
